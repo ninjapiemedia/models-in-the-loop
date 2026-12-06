@@ -13,7 +13,7 @@ This file is the source of truth for future designers, developers, LLMs, and VLM
 Models in the Loop is a human-first media company built around real talent. It combines premium model photography and motion with commercial licensing and permissioned AI-assisted/generative extensions of source content. AI should expand creative possibilities without removing the real people who make the source material possible.
 
 ## Logo
-The primary symbol is an **ML monogram**. The M incorporates a highly simplified, elegant reclining-model silhouette and the L completes the monogram. It may also subtly evoke machine learning, but the human model remains the primary meaning.
+The primary symbol is an **ML monogram**: a clean geometric **M**, with an abstract seated-model silhouette forming the **L** (one knee up, one leg extended, leaning against the M). It may also subtly evoke machine learning, but the human model remains the primary meaning.
 
 Rules:
 - Use solid color only. **No gradients, metallic effects, shadows, bevels, glows, or 3D treatments.**
@@ -21,6 +21,7 @@ Rules:
 - At small sizes use the ML mark only. Do not force the full wordmark into favicons or social avatars.
 - Maintain generous negative space around the mark.
 - Preferred applications: Ivory mark on Obsidian; Obsidian mark on Ivory.
+- Canonical web mark: `/Assets/logo-mark.svg`.
 
 ## Colors
 - **Obsidian** `#0B0B0B` — primary dark / background

@@ -14,6 +14,29 @@
 
   if (year) year.textContent = String(new Date().getFullYear());
 
+  const VIEW_KEY = "mitl-view-mode";
+  const root = document.documentElement;
+  const viewButtons = document.querySelectorAll("[data-view-set]");
+  const applyView = (mode) => {
+    const next = mode === "mobile" || mode === "desktop" ? mode : "auto";
+    root.setAttribute("data-view", next);
+    try {
+      localStorage.setItem(VIEW_KEY, next);
+    } catch (_) {}
+    viewButtons.forEach((btn) => {
+      const active = btn.getAttribute("data-view-set") === next;
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  };
+  let savedView = "auto";
+  try {
+    savedView = localStorage.getItem(VIEW_KEY) || "auto";
+  } catch (_) {}
+  applyView(savedView);
+  viewButtons.forEach((btn) => {
+    btn.addEventListener("click", () => applyView(btn.getAttribute("data-view-set")));
+  });
+
   if (menu && nav) {
     menu.addEventListener("click", () => {
       const open = nav.classList.toggle("open");
