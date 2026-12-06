@@ -110,10 +110,16 @@ nav a:hover, .text-link:hover { color: var(--nude); }
 .hero-media {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(90deg, #0b0b0be6 0%, #0b0b0b99 38%, #0b0b0b33 68%, transparent 100%),
-    linear-gradient(180deg, transparent 55%, #0b0b0bcc 100%),
-    url("/Assets/hero-lifestyle.jpg") center 32% / cover no-repeat;
+  width: 100%;
+  height: 100%;
+  background-color: #1a1614;
+  background-image:
+    linear-gradient(90deg, rgba(11, 11, 11, 0.9) 0%, rgba(11, 11, 11, 0.6) 38%, rgba(11, 11, 11, 0.2) 68%, transparent 100%),
+    linear-gradient(180deg, transparent 55%, rgba(11, 11, 11, 0.8) 100%),
+    url("/Assets/hero-lifestyle.jpg");
+  background-position: center 32%;
+  background-size: cover;
+  background-repeat: no-repeat;
   transform: scale(1.04);
   animation: heroZoom 18s ease-out forwards;
 }
@@ -382,10 +388,13 @@ h1 em, h2 em, .collection-heading h3 em {
 }
 
 .trust-strip li::before {
-  content: "●";
-  color: var(--nude);
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
   margin-right: 10px;
-  font-size: 8px;
+  border-radius: 50%;
+  background: var(--nude);
   vertical-align: middle;
 }
 
@@ -667,10 +676,12 @@ footer small {
   }
 
   .hero-media {
-    opacity: 0.55;
-    background:
-      linear-gradient(180deg, #0b0b0bcc 8%, #0b0b0b66 42%, #0b0b0be6 100%),
-      url("/Assets/hero-lifestyle.jpg") center 28% / cover no-repeat;
+    opacity: 0.7;
+    background-image:
+      linear-gradient(180deg, rgba(11, 11, 11, 0.8) 8%, rgba(11, 11, 11, 0.4) 42%, rgba(11, 11, 11, 0.9) 100%),
+      url("/Assets/hero-lifestyle.jpg");
+    background-position: center 28%;
+    background-size: cover;
   }
 
   .intro { grid-template-columns: 1fr; gap: 10px; }
