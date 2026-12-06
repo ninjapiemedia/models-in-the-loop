@@ -1,11 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" role="img" aria-label="Models in the Loop monogram">
-  <!-- Geometric M -->
-  <path fill="currentColor" d="M8 92V16h14l18 48 18-48h14v76H58V42L43 86H33L18 42v50H8z"/>
-  <!-- Silhouette L: seated figure leaning on M -->
+  <!-- Architectural M -->
+  <path fill="currentColor" d="M8 94V16h13l18 47 18-47h13v78H57V41L42.5 79h-7L21 41v53H8z"/>
+
+  <!-- Seated editorial silhouette forming the L -->
   <g fill="currentColor">
-    <path d="M78 30c0-9 7-16 16-16s15 7 15 16-6 15-14 16c-1 0-2 0-3-1v12c8 2 14 9 14 18v8H88v-7c0-5-3-8-8-9v16H68V58c0-10 5-17 12-20-1-2-2-5-2-8z"/>
-    <path d="M90 55c7 0 14 4 17 11 1 3-1 6-4 6-5 0-10-3-13-7V55z"/>
-    <path d="M72 86h70c3 0 5 2 5 5s-2 5-5 5H76c-4 0-6-3-5-6 1-2 1-3 1-4z"/>
-    <path d="M78 78c10 1 24 3 36 8 2 1 3 3 2 5-12-4-25-6-38-7-2 0-3-2-2-4l2-2z"/>
+    <!-- Head & swept hair -->
+    <circle cx="84.5" cy="31" r="7.5"/>
+    <path d="M77.5 28.5c-2.5 1.5-4 4.5-3.2 7.2.6 2 2.4 3 4.2 2.6-.5-3.2-.4-6.6-1-9.8z"/>
+
+    <!-- Neck, leaning back & torso (vertical bar of L) -->
+    <path d="M82.5 38.2c2.2.3 4.3-.2 5.6-1.4l.8 4.4c4.2 2.2 6.8 6.5 6.4 12.2l-1.5 21.6c-.2 3 1.4 5 4.4 5.2l-2 13.8H75.2c-1.8 0-3-1.4-2.8-3.3l2.2-29.5c.6-8.2 3.2-15.4 7.9-23z"/>
+
+    <!-- Arm reaching back to lean on the M -->
+    <path d="M77.8 47.5L68.5 57.2c-1.4 1.5-1.3 3.8.2 5.1 1.4 1.2 3.5 1.1 4.8-.3l6.8-7.4-2.5-7.1z"/>
+
+    <!-- Bent knee (foreground leg) + extended leg forming horizontal bar of L -->
+    <path d="M86 73.5c4.5-6.2 9.5-11.2 13.4-11.2 3.6 0 5.5 3.4 6.8 9.2l3.1 13.2h35.2c2.8 0 5 1.7 5 3.9 0 2.1-2.1 3.4-5.2 3.4H82.5c-3.8 0-6.2-2.6-5.8-6.4l1.3-11.5 8-.6zm11.2-.2c-1.5 0-3.8 3.6-6.2 8.8h10.2l-1.8-6.6c-.5-1.6-1.2-2.2-2.2-2.2z"/>
   </g>
 </svg>
