@@ -57,4 +57,4 @@ Preferred language:
 These currently route through Cloudflare Email Routing. Do not expose the underlying forwarding mailbox publicly.
 
 ## Current launch state
-Until the full product is ready, the public website is a minimal **Coming Soon** page. It should communicate the brand, category, and contact channels without pretending that unreleased platform features are already available.
+The public website is a brand + talent recruitment landing page with a private application form (`POST /api/apply` via Cloudflare Pages + R2). It should communicate the brand, category, contact channels, and apply path without pretending that unreleased platform features are already available.
