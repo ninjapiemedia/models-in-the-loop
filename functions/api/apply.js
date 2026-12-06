@@ -1,123 +1,171 @@
-// Cloudflare Pages Function. Required binding: APPLICATIONS_BUCKET (private R2 bucket).
-// Required secret for Turnstile: TURNSTILE_SECRET_KEY.
-// Optional secrets: RESEND_API_KEY, NOTIFY_EMAIL, FROM_EMAIL. Set all three to enable alerts.
-const json = (body, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
-  });
+const MAX_FILES = 5;
+const MIN_FILES = 2;
+const MAX_FILE_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_BYTES = 20 * 1024 * 1024;
 
-const clean = (v, max = 2000) => String(v || '').trim().slice(0, max);
+const ALLOWED_TYPES = new Map([
+  ["image/jpeg", "jpg"],
+  ["image/png", "png"],
+  ["image/webp", "webp"]
+]);
 
-async function verifyTurnstile(request, form, env) {
-  if (!env.TURNSTILE_SECRET_KEY) {
-    return { ok: false, status: 503, error: 'Verification service is not configured.' };
-  }
-
-  const origin = request.headers.get('origin') || '';
-  const allowedOrigins = [
-    'https://modelsintheloop.com',
-    'https://www.modelsintheloop.com',
-  ];
-  const isPreview = /^https:\/\/[a-z0-9-]+\.models-in-the-loop\.pages\.dev$/.test(origin);
-  if (origin && !allowedOrigins.includes(origin) && !isPreview) {
-    return { ok: false, status: 403, error: 'Invalid request origin.' };
-  }
-
-  const token = form.get('cf-turnstile-response');
-  if (!token || typeof token !== 'string') {
-    return { ok: false, status: 400, error: 'Please complete the human verification check.' };
-  }
-
-  const body = new URLSearchParams();
-  body.append('secret', env.TURNSTILE_SECRET_KEY);
-  body.append('response', token);
-  const ip = request.headers.get('cf-connecting-ip');
-  if (ip) body.append('remoteip', ip);
+export async function onRequestPost(context) {
+  const { request, env } = context;
 
   try {
-    const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST',
-      body,
-    });
-    const outcome = await res.json();
-    if (!outcome.success) {
-      return { ok: false, status: 403, error: 'Verification failed. Please refresh and try again.' };
+    if (!env.APPLICATIONS_BUCKET) {
+      return json({ error: "Storage binding is not configured." }, 500);
     }
-    return { ok: true };
-  } catch {
-    return { ok: false, status: 502, error: 'Unable to verify submission. Please try again.' };
+
+    const form = await request.formData();
+
+    const fullName = cleanText(form.get("fullName"), 120);
+    const email = cleanText(form.get("email"), 254).toLowerCase();
+    const phone = cleanText(form.get("phone"), 40);
+    const city = cleanText(form.get("city"), 120);
+    const ageRaw = cleanText(form.get("age"), 8);
+    const social = cleanText(form.get("social"), 250);
+    const about = cleanText(form.get("about"), 2000);
+    const ageConsent = form.get("ageConsent") === "on";
+    const privacyConsent = form.get("privacyConsent") === "on";
+    const turnstileToken = cleanText(form.get("cf-turnstile-response"), 2048);
+
+    if (!fullName || !email || !phone || !city || !ageRaw) {
+      return json({ error: "Please complete all required fields." }, 400);
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return json({ error: "Please enter a valid email address." }, 400);
+    }
+
+    const age = Number.parseInt(ageRaw, 10);
+    if (!Number.isFinite(age) || age < 18 || age > 100) {
+      return json({ error: "Applicants must be at least 18 years old." }, 400);
+    }
+
+    if (!ageConsent || !privacyConsent) {
+      return json({ error: "Please confirm both required consent checkboxes." }, 400);
+    }
+
+    if (env.TURNSTILE_SECRET) {
+      if (!turnstileToken) {
+        return json({ error: "Please complete the verification check." }, 400);
+      }
+
+      const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          secret: env.TURNSTILE_SECRET,
+          response: turnstileToken,
+          remoteip: request.headers.get("CF-Connecting-IP") || ""
+        })
+      });
+
+      const verifyData = await verifyRes.json();
+      if (!verifyData.success) {
+        return json({ error: "Verification failed. Please refresh and try again." }, 400);
+      }
+    }
+
+    const rawFiles = form.getAll("photos").filter((f) => f && typeof f === "object" && f.size > 0);
+    if (rawFiles.length < MIN_FILES || rawFiles.length > MAX_FILES) {
+      return json({ error: `Please upload between ${MIN_FILES} and ${MAX_FILES} photos.` }, 400);
+    }
+
+    let totalBytes = 0;
+    for (const file of rawFiles) {
+      if (!ALLOWED_TYPES.has(file.type)) {
+        return json({ error: "Only JPG, PNG, and WebP images are allowed." }, 400);
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        return json({ error: `"${file.name}" exceeds the 5 MB limit per photo.` }, 400);
+      }
+      totalBytes += file.size;
+    }
+
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      return json({ error: "Total upload size exceeds 20 MB." }, 400);
+    }
+
+    const submittedAt = new Date().toISOString();
+    const id = `${submittedAt.slice(0, 10)}_${crypto.randomUUID()}`;
+    const prefix = `applications/${id}`;
+    const storedPhotos = [];
+
+    for (let i = 0; i < rawFiles.length; i += 1) {
+      const file = rawFiles[i];
+      const ext = ALLOWED_TYPES.get(file.type);
+      const key = `${prefix}/photo-${i + 1}.${ext}`;
+      const buffer = await file.arrayBuffer();
+
+      await env.APPLICATIONS_BUCKET.put(key, buffer, {
+        httpMetadata: {
+          contentType: file.type
+        },
+        customMetadata: {
+          originalName: sanitizeFilename(file.name)
+        }
+      });
+
+      storedPhotos.push({
+        key,
+        originalName: sanitizeFilename(file.name),
+        type: file.type,
+        size: file.size
+      });
+    }
+
+    const record = {
+      id,
+      submittedAt,
+      status: "new",
+      applicant: {
+        fullName,
+        email,
+        phone,
+        city,
+        age,
+        social
+      },
+      about,
+      consents: {
+        age18PlusConfirmed: true,
+        privacyPolicyAccepted: true,
+        aiOrLikenessLicenseGranted: false
+      },
+      photos: storedPhotos
+    };
+
+    await env.APPLICATIONS_BUCKET.put(`${prefix}/application.json`, JSON.stringify(record, null, 2), {
+      httpMetadata: {
+        contentType: "application/json; charset=utf-8"
+      }
+    });
+
+    return json({ ok: true, id }, 200);
+  } catch (err) {
+    return json({ error: "Could not process your application right now. Please try again." }, 500);
   }
 }
 
-export async function onRequestPost({ request, env }) {
-  if (!env.APPLICATIONS_BUCKET) {
-    return json({ error: 'Applications are not yet configured. Please contact collab@modelsintheloop.com.' }, 503);
-  }
+function cleanText(value, maxLen) {
+  if (typeof value !== "string") return "";
+  return value.trim().slice(0, maxLen);
+}
 
-  const length = Number(request.headers.get('content-length') || 0);
-  if (length > 23 * 1024 * 1024) {
-    return json({ error: 'Upload exceeds the size limit.' }, 413);
-  }
+function sanitizeFilename(name) {
+  return String(name || "photo")
+    .replace(/[^a-zA-Z0-9._-]/g, "_")
+    .slice(0, 100);
+}
 
-  let form;
-  try {
-    form = await request.formData();
-  } catch {
-    return json({ error: 'Invalid application data.' }, 400);
-  }
-
-  const check = await verifyTurnstile(request, form, env);
-  if (!check.ok) {
-    return json({ error: check.error }, check.status);
-  }
-
-  const name = clean(form.get('fullName'), 120);
-  const email = clean(form.get('email'), 254);
-  const phone = clean(form.get('phone'), 40);
-  const city = clean(form.get('city'), 120);
-  const age = Number(form.get('age'));
-  const social = clean(form.get('social'), 250);
-  const about = clean(form.get('about'));
-
-  if (
-    !name ||
-    !email ||
-    !phone ||
-    !city ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    !Number.isInteger(age) ||
-    age < 18 ||
-    age > 100 ||
-    form.get('ageConsent') !== 'on' ||
-    form.get('privacyConsent') !== 'on'
-  ) {
-    return json({ error: 'Please complete the required fields and consents. Applicants must be 18 or older.' }, 400);
-  }
-
-  const photos = form.getAll('photos').filter((f) => f instanceof File);
-  if (photos.length < 2 || photos.length > 5) {
-    return json({ error: 'Please upload 2–5 photos.' }, 400);
-  }
-
-  const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-  if (
-    photos.some((f) => !allowed.includes(f.type) || f.size > 5 * 1024 * 1024 || f.size === 0) ||
-    photos.reduce((s, f) => s + f.size, 0) > 20 * 1024 * 1024
-  ) {
-    return json({ error: 'Unsupported photo type or size.' }, 400);
-  }
-
-  // Check file magic bytes, not just browser-supplied MIME types.
-  for (const f of photos) {
-    const b = new Uint8Array(await f.slice(0, 12).arrayBuffer());
-    const ok =
-      f.type === 'image/jpeg'
-        ? b[0] === 255 && b[1] === 216 && b[2] === 255
-        : f.type === 'image/png'
-          ? b.slice(0, 8).join(',') === '137,80,78,71,13,10,26,10'
-          : String.fromCharCode(...b.slice(0, 4)) === 'RIFF' &&
-            String.fromCharCode(...b.slice(8, 12)) === 'WEBP';
-    if (!ok) {
-      return json({ error: 'A photo does not match its file type.' }, 400);
+function json(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store"
     }
+  });
+}
