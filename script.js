@@ -58,7 +58,8 @@
       img.src = URL.createObjectURL(file);
       img.onload = () => URL.revokeObjectURL(img.src);
       const label = document.createElement("span");
-      label.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB`;
+      const mb = file.size / 1024 / 1024;
+      label.textContent = mb >= 0.1 ? `${mb.toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
       thumb.append(img, label);
       preview.append(thumb);
     });
